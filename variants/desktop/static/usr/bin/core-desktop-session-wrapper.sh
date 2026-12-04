@@ -113,11 +113,8 @@ for name in \
     fi
 done
 
-# libpulse clients look for the PulseAudio socket in their (snap-private)
-# XDG_RUNTIME_DIR, where the pipewire snap's pipewire-pulse socket is not
-# visible; point them at its real location instead. The socket is created
-# on demand by systemd socket activation of the pipewire-pulse user daemon.
-export PULSE_SERVER="unix:$runtime_dir/snap.pipewire/pulse/native"
+# Confined libpulse clients may have a snap-private XDG_RUNTIME_DIR.
+export PULSE_SERVER="unix:$runtime_dir/pulse/native"
 activation_environment+=("PULSE_SERVER=$PULSE_SERVER")
 
 stale_activation_environment=()
@@ -191,8 +188,5 @@ fixup_xauthority &
 
 # Symlink the Wayland socket from the snap's private directory
 ln -sf "snap.$snap_name/wayland-0" $XDG_RUNTIME_DIR/wayland-0
-# Symlink sockets for pipewire and pipewire-pulse (pipewire snap)
-ln -sf "snap.pipewire/pipewire-0" $XDG_RUNTIME_DIR/pipewire-0
-ln -sf "snap.pipewire/pulse" $XDG_RUNTIME_DIR/pulse
 
 exec "/snap/bin/$snap_cmd"
