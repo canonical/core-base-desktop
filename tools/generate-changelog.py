@@ -286,6 +286,19 @@ def main():
     pcommit = find_commit_in_changelog(old_changelog)
     ccommit = read_commit_hash()
 
+    # A local build of a rebased branch can carry a base changelog whose
+    # commit is not in this fork's history. The package changelogs then
+    # cannot be resolved from git, so fall back to Launchpad exactly as an
+    # LP build does: the whitelist only guards the local-build path.
+    on_lp = args.launchpad
+    if pcommit and pcommit != ccommit:
+        try:
+            subprocess.check_call(
+                ['git', 'merge-base', '--is-ancestor', pcommit, ccommit],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            on_lp = True
+
     # add a header that helps us audit where the current build is
     # sourced from.
     now = datetime.now()
@@ -300,7 +313,7 @@ def main():
         changes += f'No detected changes for the {args.name} snap\n\n'
 
     changes += '[ Changes in primed packages ]\n\n'
-    pkg_changes = compare_manifests(old_manifest, new_manifest, docs_dir, args.launchpad)
+    pkg_changes = compare_manifests(old_manifest, new_manifest, docs_dir, on_lp)
     if pkg_changes != '':
         changes += pkg_changes
     else:
