@@ -34,3 +34,25 @@ for CHKPWD in usr/sbin/unix_chkpwd usr/sbin/pam_extrausers_chkpwd; do
         exit 1
     fi
 done
+
+# Verify the uidmap helpers are non-setuid and carry the file
+# capabilities they need instead.
+for HELPER in newuidmap:cap_setuid=ep newgidmap:cap_setgid=ep; do
+    BINARY="${HELPER%%:*}"
+    EXPECTED_CAP="${HELPER#*:}"
+    PATHNAME="usr/bin/$BINARY"
+    PERMISSIONS="$(stat -c "%a %g %u" "$PATHNAME")"
+    if [ "$PERMISSIONS" != "755 0 0" ]; then
+        echo "The permissions of $PATHNAME are incorrect."
+        echo "Expected: 755 0 0"
+        echo "Actual: $PERMISSIONS"
+        exit 1
+    fi
+    CAPS="$(getcap "$PATHNAME" 2>/dev/null | awk '{print $NF}')"
+    if [ "$CAPS" != "$EXPECTED_CAP" ]; then
+        echo "The capabilities of $PATHNAME are incorrect."
+        echo "Expected: $EXPECTED_CAP"
+        echo "Actual: $CAPS"
+        exit 1
+    fi
+done

@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# newuidmap/newgidmap need CAP_SETUID/CAP_SETGID to write the uid_map
+# and gid_map of a rootless user namespace. shadow supports both
+# setuid-root and file capabilities; use file capabilities without the
+# setuid bit so snapd can expose the host binaries to confined snaps
+# without relying on setuid.
+set -eux
+
+ROOTDIR=$1
+
+chmod 0755 "${ROOTDIR}/usr/bin/newuidmap" "${ROOTDIR}/usr/bin/newgidmap"
+setcap cap_setuid+ep "${ROOTDIR}/usr/bin/newuidmap"
+setcap cap_setgid+ep "${ROOTDIR}/usr/bin/newgidmap"

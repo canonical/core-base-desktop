@@ -30,6 +30,15 @@ for name in gshadow shadow; do
     chown root:shadow /var/lib/extrausers/$name
 done
 
+# /etc is read-only in the base and /var/lib/extrausers is bind-mounted
+# from persistent writable storage (seeded from the factory copy), so
+# point /etc/subuid and /etc/subgid at the extrausers files. The target
+# files above are not modified, preserving any baked content and
+# permissions.
+for name in subuid subgid; do
+    ln -sfn "../var/lib/extrausers/$name" "/etc/$name"
+done
+
 # Enable libnss-extrusers. A build variant may bake its own
 # nsswitch.conf that already carries the extrausers (and systemd)
 # wiring - appending again would duplicate the entries there.

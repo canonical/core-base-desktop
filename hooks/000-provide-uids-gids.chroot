@@ -346,11 +346,5 @@ fi
 
 cp /etc/gshadow /etc/gshadow.orig # We make a copy for a later sanity-compare
 
-# provide default subuid/subgid
-if [ ! -f /etc/subgid ]; then
-    echo "">/etc/subgid
-fi
-
-if [ ! -f /etc/subuid ]; then
-    echo "">/etc/subuid
-fi
+# /etc/subuid and /etc/subgid are redirected to the persistent
+# /var/lib/extrausers copies in 013-setup-extrausers.chroot.

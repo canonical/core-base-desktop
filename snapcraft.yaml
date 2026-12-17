@@ -136,6 +136,7 @@ parts:
         sysvinit-utils_scripts
         squashfs-tools_bins
         tar_bins
+        uidmap_bins
         util-linux_bins
         util-linux_nsenter
         util-linux-extra_pivot-root
@@ -569,6 +570,7 @@ parts:
     build-packages:
       - shellcheck
       - distro-info
+      - libcap2-bin
     override-prime: |
       craftctl default
 

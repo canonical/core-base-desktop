@@ -5,3 +5,27 @@ set -e
 for prefix in passwd group shadow; do
     grep -q "^${prefix}:.*extrausers" etc/nsswitch.conf
 done
+
+# /etc/subuid and /etc/subgid must resolve to the persistent writable
+# extrausers copies, and the factory template must carry matching files
+# (preserving the target permissions) for first boot.
+for name in subuid subgid; do
+    test -L "etc/$name"
+    test "$(readlink "etc/$name")" = "../var/lib/extrausers/$name"
+    test -f "etc/$name"
+    test -f "var/lib/extrausers/$name"
+    test ! -L "var/lib/extrausers/$name"
+
+    factory="usr/share/factory/writable/system-data/var/lib/extrausers/$name"
+    test -f "$factory"
+    test ! -L "$factory"
+
+    target_perms="$(stat -c "%a %u %g" "var/lib/extrausers/$name")"
+    factory_perms="$(stat -c "%a %u %g" "$factory")"
+    if [ "$target_perms" != "$factory_perms" ]; then
+        echo "Factory permissions for $name do not match the target."
+        echo "Target: $target_perms"
+        echo "Factory: $factory_perms"
+        exit 1
+    fi
+done
