@@ -1,0 +1,11 @@
+#!/bin/sh
+
+set -ex
+
+# snapd reserves host UID/GID range 524288-589823 for its system users.
+# Move automatic subordinate ID allocation above that range so new ranges
+# can never overlap it (589824 is the next 65536-aligned boundary). The
+# build.sh --user seed at 100000-165535 is below the range and remains
+# valid.
+sed -i 's/^\(SUB_UID_MIN[[:space:]]*\)[0-9][0-9]*/\1589824/' /etc/login.defs
+sed -i 's/^\(SUB_GID_MIN[[:space:]]*\)[0-9][0-9]*/\1589824/' /etc/login.defs

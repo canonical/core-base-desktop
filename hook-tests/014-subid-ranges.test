@@ -1,0 +1,39 @@
+#!/bin/sh
+
+set -e
+
+value() {
+    awk -v key="$1" '$1 == key { print $2; exit }' etc/login.defs
+}
+
+# Shadow useradd/newusers allocate SUB_*_COUNT IDs in
+# [SUB_*_MIN, SUB_*_MAX]. Every automatic range must be a contiguous
+# 65536 IDs and must not overlap snapd's system-user range
+# 524288-589823.
+for kind in UID GID; do
+    min="$(value "SUB_${kind}_MIN")"
+    max="$(value "SUB_${kind}_MAX")"
+    count="$(value "SUB_${kind}_COUNT")"
+
+    for v in "$min" "$max" "$count"; do
+        case "$v" in
+            ''|*[!0-9]*)
+                echo "Invalid SUB_${kind}_* value in etc/login.defs: '$v'"
+                exit 1
+                ;;
+        esac
+    done
+
+    if [ "$count" -ne 65536 ]; then
+        echo "SUB_${kind}_COUNT is $count, expected 65536"
+        exit 1
+    fi
+    if [ "$min" -gt "$max" ] || [ $((min + count - 1)) -gt "$max" ]; then
+        echo "Invalid SUB_${kind} range: $min..$max (count $count)"
+        exit 1
+    fi
+    if [ "$min" -le 589823 ] && [ "$max" -ge 524288 ]; then
+        echo "SUB_${kind} range $min..$max can overlap snapd's 524288-589823 range"
+        exit 1
+    fi
+done
