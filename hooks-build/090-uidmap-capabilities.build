@@ -1,10 +1,10 @@
 #!/bin/bash
 #
-# Install the patched newuidmap/newgidmap built by the uidmap part over
-# the chisel-staged archive binaries. The base's /etc/subuid and
+# Install the patched uidmap helpers and libsubid built by the uidmap
+# part over the chisel-staged archive files. The base's /etc/subuid and
 # /etc/subgid are symlinks to the writable extrausers files, and the
 # patch lets shadow's commonio follow those two symlinks (the archive
-# binaries open them with O_NOFOLLOW and fail with ELOOP).
+# library and binaries open them with O_NOFOLLOW and fail with ELOOP).
 #
 # The helpers need CAP_SETUID/CAP_SETGID to write the uid_map and gid_map
 # of a rootless user namespace. shadow supports both setuid-root and file
@@ -21,3 +21,13 @@ for helper in newuidmap newgidmap; do
 done
 setcap cap_setuid+ep "${ROOTDIR}/usr/bin/newuidmap"
 setcap cap_setgid+ep "${ROOTDIR}/usr/bin/newgidmap"
+
+libsubid="$(find "${ROOTDIR}/usr/lib" -maxdepth 2 \
+    -name libsubid.so.5.0.0 -type f | head -1)"
+if [ -z "${libsubid}" ]; then
+    echo "libsubid.so.5.0.0 not found in the staged rootfs" >&2
+    exit 1
+fi
+libsubid_rel="${libsubid#"${ROOTDIR}"}"
+install -m 0644 "${CRAFT_STAGE}/uidmap-patched${libsubid_rel}" "${libsubid}"
+ln -sfn libsubid.so.5.0.0 "$(dirname "${libsubid}")/libsubid.so.5"

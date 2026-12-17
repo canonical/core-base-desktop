@@ -606,11 +606,17 @@ parts:
           -j"$(nproc)" -tc -P nodoc -a"$(dpkg --print-architecture)")
       workdir="$(mktemp -d)"
       dpkg-deb -x uidmap_*.deb "$workdir"
+      dpkg-deb -x libsubid5_*.deb "$workdir"
       mkdir -p "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin"
       install -Dm755 "$workdir/usr/bin/newuidmap" \
           "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin/newuidmap"
       install -Dm755 "$workdir/usr/bin/newgidmap" \
           "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin/newgidmap"
+      triplet="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
+      libdir="${CRAFT_PART_INSTALL}/uidmap-patched/usr/lib/${triplet}"
+      install -Dm644 "$workdir/usr/lib/${triplet}/libsubid.so.5.0.0" \
+          "${libdir}/libsubid.so.5.0.0"
+      ln -sfn libsubid.so.5.0.0 "${libdir}/libsubid.so.5"
       rm -rf "$workdir"
     override-prime: |
       # No files from this step in prime; hooks-build installs the

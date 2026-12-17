@@ -1,0 +1,32 @@
+#!/bin/sh
+
+set -e
+
+# getsubids and the other uidmap tools load libsubid at runtime; it must
+# be present through its soname symlink with normal library metadata.
+test -x usr/bin/getsubids
+
+found=
+for link in usr/lib/*-linux-*/libsubid.so.5; do
+    [ -L "$link" ] || continue
+    found=1
+    target="$(readlink "$link")"
+    case "$target" in
+        libsubid.so.5.*) ;;
+        *)
+            echo "Unexpected libsubid.so.5 symlink target: $target"
+            exit 1
+            ;;
+    esac
+    lib="$(dirname "$link")/$target"
+    test -f "$lib"
+    perms="$(stat -c "%a %u %g" "$lib")"
+    if [ "$perms" != "644 0 0" ]; then
+        echo "Unexpected permissions for $lib: $perms"
+        exit 1
+    fi
+done
+if [ -z "$found" ]; then
+    echo "libsubid.so.5 symlink not found"
+    exit 1
+fi
