@@ -1,0 +1,43 @@
+From: Ubuntu Core Desktop <ubuntu-core@lists.ubuntu.com>
+Subject: commonio: follow symlinks for /etc/subuid and /etc/subgid
+
+Ubuntu Core stores /etc/subuid and /etc/subgid as symlinks to the
+writable extrausers files under /var/lib/extrausers.  shadow already
+writes through such symlinks by resolving the target in lrename(), but
+commonio_open() opens every database with O_NOFOLLOW, so newuidmap,
+newgidmap and getsubids fail with ELOOP.
+
+Allow only the subordinate-ID databases to follow symlinks so atomic
+renames of the extrausers targets are picked up by every invocation;
+keep O_NOFOLLOW for the other account databases.
+
+--- a/lib/commonio.c
++++ b/lib/commonio.c
+@@ -578,6 +578,7 @@
+ 	size_t buflen;
+ 	int fd;
+ 	int saved_errno;
++	int nofollow;
+ 
+ 	mode &= ~O_CREAT;
+ 
+@@ -598,9 +599,18 @@
+ 	db->cursor = NULL;
+ 	db->changed = false;
+ 
++	/*
++	 * Ubuntu Core symlinks /etc/subuid and /etc/subgid to the writable
++	 * extrausers files, which shadow replaces atomically by rename.
++	 * Follow just those two symlinks so subid lookups see the current
++	 * target; keep O_NOFOLLOW for the other account databases.
++	 */
++	nofollow = !streq (db->filename, SUBUID_FILE) &&
++	           !streq (db->filename, SUBGID_FILE);
+ 	fd = open (db->filename,
+ 	             (db->readonly ? O_RDONLY : O_RDWR)
+-	           | O_NOCTTY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
++	           | O_NOCTTY | O_NONBLOCK | O_CLOEXEC
++	           | (nofollow ? O_NOFOLLOW : 0));
+ 	saved_errno = errno;
+ 	db->fp = NULL;
+ 	if (fd >= 0) {

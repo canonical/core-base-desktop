@@ -557,6 +557,65 @@ parts:
       # No files from this step in prime; the payload is copied into the
       # rootfs by apply-variant-payload.sh (Makefile install target).
 
+  uidmap:
+    # Build the subordinate-ID helpers from the archive shadow source
+    # with uidmap/resolve-subid-symlinks.patch: commonio opens
+    # /etc/subuid and /etc/subgid with O_NOFOLLOW, which rejects the
+    # Ubuntu Core symlinks to the writable extrausers files. Keep the
+    # chisel uidmap_bins slice for the runtime library closure and
+    # replace its newuidmap/newgidmap binaries in hooks-build.
+    after:
+      - build-env
+    plugin: nil
+    source: uidmap/
+    build-packages:
+      - build-essential
+      - debhelper
+      - dpkg-dev
+      - fakeroot
+      - gcc
+      - libc6-dev
+    override-pull: |
+      craftctl default
+      # Enable deb-src so apt-get source build-dep work in the build
+      # instance (resolute uses deb822 sources; handle the classic
+      # layout too).
+      sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/*.sources || true
+      if [ -f /etc/apt/sources.list ] && ! grep -q '^deb-src' /etc/apt/sources.list; then
+          sed -n 's/^deb /deb-src /p' /etc/apt/sources.list >> /etc/apt/sources.list
+      fi
+      apt-get update
+    override-build: |
+      craftctl default
+      set -eu
+      # The archive shadow source tracks resolute on purpose (like the
+      # chisel cut and desktop-payload-debs). If the archive updates and
+      # the patch no longer applies, this fails loudly at the patch step
+      # and the patch needs re-porting.
+      apt-get source shadow
+      shadow_src="$(find . -maxdepth 1 -type d -name 'shadow-*' | head -1)"
+      if [ -z "$shadow_src" ]; then
+          echo "apt-get source shadow produced no source tree" >&2
+          exit 1
+      fi
+      apt-get build-dep -y "./${shadow_src}"
+      patch -d "$shadow_src" -p1 \
+          < "${CRAFT_PROJECT_DIR}/uidmap/resolve-subid-symlinks.patch"
+      (cd "$shadow_src" && \
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -d -b -us -uc \
+          -j"$(nproc)" -tc -P nodoc -a"$(dpkg --print-architecture)")
+      workdir="$(mktemp -d)"
+      dpkg-deb -x uidmap_*.deb "$workdir"
+      mkdir -p "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin"
+      install -Dm755 "$workdir/usr/bin/newuidmap" \
+          "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin/newuidmap"
+      install -Dm755 "$workdir/usr/bin/newgidmap" \
+          "${CRAFT_PART_INSTALL}/uidmap-patched/usr/bin/newgidmap"
+      rm -rf "$workdir"
+    override-prime: |
+      # No files from this step in prime; hooks-build installs the
+      # patched binaries into the rootfs.
+
   hooks:
     after:
       - chisel-libs
@@ -564,6 +623,7 @@ parts:
       - splash-theme
       - fuse-broker
       - desktop-payload-debs
+      - uidmap
       - build-env
     plugin: make
     source: .

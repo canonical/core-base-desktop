@@ -6,14 +6,21 @@ for prefix in passwd group shadow; do
     grep -q "^${prefix}:.*extrausers" etc/nsswitch.conf
 done
 
-# /etc/subuid and /etc/subgid must be regular placeholder files (not
-# symlinks: newuidmap/newgidmap open them with O_NOFOLLOW) bind-mounted
-# from the persistent writable extrausers copies. The factory template
-# must carry matching files (preserving the target permissions).
+# /etc/subuid and /etc/subgid must be symlinks to the persistent
+# writable extrausers copies (shadow atomically renames the targets, so
+# single-file bind mounts would pin stale inodes), and the factory
+# template must carry matching files (preserving the target permissions).
 for name in subuid subgid; do
+    test -L "etc/$name"
+    test "$(readlink "etc/$name")" = "../var/lib/extrausers/$name"
     test -f "etc/$name"
-    test ! -L "etc/$name"
-    grep -Eq "^/writable/system-data/var/lib/extrausers/${name}[[:space:]]+/etc/${name}[[:space:]]+none[[:space:]]+bind([[:space:]]|,)" etc/fstab
+
+    # A single-file bind mount over /etc/$name would pin the inode across
+    # shadow's atomic renames.
+    if grep -Eq "^[^#]*[[:space:]]/etc/${name}([[:space:]]|\$)" etc/fstab; then
+        echo "Unexpected fstab bind mount over /etc/$name"
+        exit 1
+    fi
 
     test -f "var/lib/extrausers/$name"
     test ! -L "var/lib/extrausers/$name"

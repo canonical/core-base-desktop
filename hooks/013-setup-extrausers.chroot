@@ -30,11 +30,17 @@ for name in gshadow shadow; do
     chown root:shadow /var/lib/extrausers/$name
 done
 
-# /etc/subuid and /etc/subgid are regular placeholder files in the
-# read-only base; /etc/fstab bind-mounts these persistent writable
-# extrausers files over them at boot (newuidmap/newgidmap open them
-# with O_NOFOLLOW). The files touched above are not modified, preserving
-# any baked content and permissions for the factory copy.
+# /etc is read-only in the base and /var/lib/extrausers is bind-mounted
+# from persistent writable storage (seeded from the factory copy). Point
+# /etc/subuid and /etc/subgid at the extrausers files so shadow's atomic
+# renames are followed automatically (single-file bind mounts would pin
+# the old inode). The base newuidmap/newgidmap are built with a patch
+# that follows these two symlinks despite commonio's O_NOFOLLOW. The
+# target files above are not modified, preserving any baked content and
+# permissions.
+for name in subuid subgid; do
+    ln -sfn "../var/lib/extrausers/$name" "/etc/$name"
+done
 
 # Enable libnss-extrusers. A build variant may bake its own
 # nsswitch.conf that already carries the extrausers (and systemd)
