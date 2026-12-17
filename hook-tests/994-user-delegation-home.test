@@ -14,6 +14,21 @@ dropin="usr/lib/systemd/system/user@.service.d/20-delegate.conf"
 grep -qx '\[Service\]' "${sysroot}/${dropin}"
 grep -qx 'Delegate=yes' "${sysroot}/${dropin}"
 
+# The user manager must also enable the cpu and io controllers below
+# app.slice for cgroupfs-managed rootless containers. CPUAccounting= is
+# ignored on systemd 259, so top-level service/scope drop-ins set the
+# default weights to request both controllers.
+[ -f "${sysroot}/usr/lib/systemd/user/app.slice" ]
+for spec in service:Service scope:Scope; do
+    kind="${spec%%:*}"
+    section="${spec##*:}"
+    dropin="usr/lib/systemd/user/${kind}.d/10-cgroup-controllers.conf"
+    [ -f "${sysroot}/${dropin}" ]
+    grep -qx "\\[${section}\\]" "${sysroot}/${dropin}"
+    grep -qx 'CPUWeight=100' "${sysroot}/${dropin}"
+    grep -qx 'IOWeight=100' "${sysroot}/${dropin}"
+done
+
 # --- /home recursively shared after mount ---
 grep -Eq '^/writable/user-data[[:space:]]+/home[[:space:]]+none[[:space:]]+bind([[:space:]]|,)' \
     "${sysroot}/etc/fstab"
