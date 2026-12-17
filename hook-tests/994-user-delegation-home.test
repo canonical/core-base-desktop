@@ -1,0 +1,44 @@
+#!/bin/bash
+
+# Verify the base-side safeguards for rootless containers: the user
+# manager delegates all cgroup controllers, and /home is made rshared
+# after its fstab bind mount without being privatized again later.
+
+set -eu
+
+sysroot="${PWD}"
+
+# --- user manager cgroup delegation ---
+dropin="usr/lib/systemd/system/user@.service.d/20-delegate.conf"
+[ -f "${sysroot}/${dropin}" ]
+grep -qx '\[Service\]' "${sysroot}/${dropin}"
+grep -qx 'Delegate=yes' "${sysroot}/${dropin}"
+
+# --- /home recursively shared after mount ---
+grep -Eq '^/writable/user-data[[:space:]]+/home[[:space:]]+none[[:space:]]+bind([[:space:]]|,)' \
+    "${sysroot}/etc/fstab"
+
+unit="usr/lib/systemd/system/home-rshared.service"
+script="usr/lib/core/home-rshared"
+wants="usr/lib/systemd/system/local-fs.target.wants/home-rshared.service"
+
+[ -f "${sysroot}/${unit}" ]
+[ -x "${sysroot}/${script}" ]
+[ -L "${sysroot}/${wants}" ]
+[ "$(readlink "${sysroot}/${wants}")" = "../home-rshared.service" ]
+
+grep -Eq '^Requires=.*home\.mount' "${sysroot}/${unit}"
+grep -Eq '^After=.*home\.mount' "${sysroot}/${unit}"
+grep -Eq '^Before=.*local-fs\.target' "${sysroot}/${unit}"
+grep -q '^ExecStart=/usr/lib/core/home-rshared$' "${sysroot}/${unit}"
+grep -q 'mount --make-rshared /home' "${sysroot}/${script}"
+
+# remount-core-fs runs before local-fs-pre.target (and thus before
+# home.mount) and must never make /home private itself.
+grep -Eq '^Before=.*local-fs-pre\.target' \
+    "${sysroot}/usr/lib/systemd/system/remount-core-fs.service"
+if sed -n '/FILESYSTEMS=(/,/)/p' "${sysroot}/usr/lib/core/remount-core-fs" |
+    grep -Eq '(^|[[:space:]])/home([[:space:]]|$)'; then
+    echo "remount-core-fs must not make /home private" >&2
+    exit 1
+fi

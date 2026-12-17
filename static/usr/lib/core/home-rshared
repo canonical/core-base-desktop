@@ -1,0 +1,21 @@
+#!/bin/bash
+
+set -eu
+
+if ! mountpoint -q /home; then
+    echo "/home is not a mount point" >&2
+    exit 1
+fi
+
+mount --make-rshared /home
+
+# Verify the mount is shared after the propagation change.
+propagation="$(findmnt -n -o PROPAGATION /home)"
+case ",${propagation}," in
+    *,shared,*)
+        ;;
+    *)
+        echo "/home is not shared after mount --make-rshared: ${propagation}" >&2
+        exit 1
+        ;;
+esac

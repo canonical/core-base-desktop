@@ -1,0 +1,13 @@
+[Unit]
+Description=Make /home recursively shared
+DefaultDependencies=no
+Requires=home.mount
+After=home.mount
+Before=local-fs.target
+Before=shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/core/home-rshared
