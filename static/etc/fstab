@@ -41,6 +41,10 @@
 /writable/system-data/var/lib/dhcp /var/lib/dhcp none bind 0 0
 /writable/system-data/var/lib/dhcpcd /var/lib/dhcpcd none bind 0 0
 /writable/system-data/var/lib/extrausers /var/lib/extrausers none bind 0 0
+# newuidmap/newgidmap open /etc/subuid and /etc/subgid with O_NOFOLLOW,
+# so expose the writable extrausers files as regular-file bind mounts.
+/writable/system-data/var/lib/extrausers/subuid /etc/subuid none bind 0 0
+/writable/system-data/var/lib/extrausers/subgid /etc/subgid none bind 0 0
 /writable/system-data/var/lib/misc /var/lib/misc none bind 0 0
 /writable/system-data/var/lib/private/systemd /var/lib/private/systemd none bind 0 0
 /writable/system-data/var/lib/snapd /var/lib/snapd none bind,x-initrd.mount 0 0

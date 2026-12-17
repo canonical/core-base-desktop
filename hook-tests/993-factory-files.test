@@ -15,6 +15,9 @@
 # * Every path but /home should be writable in
 #   /writable/system-data/{path}
 #
+# * /etc/subuid and /etc/subgid bind-mount files from the already
+#   declared /var/lib/extrausers writable tree.
+#
 # * /home should be writable in /writable/user-data
 
 set -eu
@@ -65,6 +68,21 @@ while read line; do
           /run/mnt/data/*)
             echo "Files outside /etc can use /writable: $1" 1>&2
             false
+          ;;
+          /writable/system-data/var/lib/extrausers/subuid|/writable/system-data/var/lib/extrausers/subgid)
+            # Expose the writable file from the /var/lib/extrausers
+            # factory tree (declared by the /var/lib/extrausers C line)
+            # as a regular file in /etc.
+            wanted="/etc/${1##*/}"
+            if [ "$2" != "$wanted" ]; then
+                echo "Expected path ${wanted}, but got $2" 1>&2
+                false
+            fi
+            if [ "${initrd:+set}" = set ]; then
+                echo "Files outside /etc should not be mounted in initrd: $1" 1>&2
+                false
+            fi
+            all_mounts["$2"]=1
           ;;
           /writable/system-data/*)
             case "$1" in
