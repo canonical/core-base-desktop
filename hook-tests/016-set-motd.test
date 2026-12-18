@@ -2,7 +2,13 @@
 
 set -ex
 
-grep -q "Welcome to Ubuntu Core 26" usr/lib/motd.d/50-default
+if [ -e etc/pam.d/gdm-password ]; then
+	grep -q "Welcome to Ubuntu Core Desktop" usr/lib/motd.d/50-default
+	grep -q "Ubuntu Core Desktop 26" etc/issue
+	grep -qx "Ubuntu Core Desktop 26" etc/issue.net
+else
+	grep -q "Welcome to Ubuntu Core 26" usr/lib/motd.d/50-default
+fi
 
 test ! -e etc/default/motd-news
 test ! -e usr/lib/systemd/system/motd-news.service
