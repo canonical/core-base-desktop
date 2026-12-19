@@ -20,7 +20,10 @@
 #       carries only its cached view of the same key — the chord toggles
 #       the reader through the session bus and provd never re-reads it.
 #       The wizard home is wiped at the handoff, so this is the last
-#       moment the live state is reachable. This mode:
+#       moment the live state is reachable. The wizard account is
+#       dynamic (gnome-initial-setup, then gnome-initial-setup-2, ...
+#       after a GDM restart), so it is resolved from the live loginctl
+#       session, never assumed by name. This mode:
 #         1. reads the live key AS THE WIZARD USER (a direct db read, no
 #            bus);
 #         2. records the decision in the channel as
@@ -101,6 +104,34 @@ log() { printf 'ucd-a11y-greeter-mirror: %s\n' "$*" >&2; }
 greeter_home() {
     _h=$(ls -td1 "$HOMEDIR"/gdm-greeter* 2>/dev/null | head -n 1)
     [ -n "$_h" ] && [ -d "$_h" ] && printf '%s\n' "$_h"
+}
+
+# wizard_account: the live initial-setup session's account name. GDM
+# creates a fresh dynamic account and home per initial-setup session
+# (gnome-initial-setup, gnome-initial-setup-2, ...), so identify it from
+# the live loginctl session: a session whose user matches
+# gnome-initial-setup* or whose primary group is gnome-initial-setup,
+# with an existing home. Prints the account name, or fails when no live
+# wizard session exists (the stale-ini case after teardown).
+wizard_account() {
+    _gis=$(getent group gnome-initial-setup 2>/dev/null | cut -d: -f3)
+    for _sid in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+        _u=$(loginctl show-session "$_sid" -p Name --value 2>/dev/null)
+        [ -n "$_u" ] || continue
+        case "$_u" in
+            gnome-initial-setup|gnome-initial-setup-*) ;;
+            *)
+                [ -n "$_gis" ] || continue
+                [ "$(getent passwd "$_u" 2>/dev/null | cut -d: -f4)" = "$_gis" ] || continue
+                ;;
+        esac
+        _h=$(getent passwd "$_u" 2>/dev/null | cut -d: -f6)
+        if [ -n "$_h" ] && [ -d "$_h" ]; then
+            printf '%s\n' "$_u"
+            return 0
+        fi
+    done
+    return 1
 }
 
 # read_as USER: the live read as USER (su, no bus). dconf is the live
@@ -318,15 +349,14 @@ case "${1:-}" in
         record_channel "$STATE" "$v" || log "boot: FAILED to record the greeter state"
         ;;
     handover)
-        wh=$(getent passwd gnome-initial-setup 2>/dev/null | cut -d: -f6)
-        if [ -z "$wh" ] || [ ! -d "$wh" ]; then
+        wu=$(wizard_account) || {
             log "handover: the wizard home is gone (a stale ini from a previous boot); nothing to capture"
             exit 0
-        fi
-        v=$(read_as gnome-initial-setup)
+        }
+        v=$(read_as "$wu")
         case "$v" in
             true|false)
-                log "handover: live read (as gnome-initial-setup) screen-reader-enabled=$v; recording the decision and the greeter state"
+                log "handover: live read (as $wu) screen-reader-enabled=$v; recording the decision and the greeter state"
                 record_channel "$DECISION" "$v" || log "handover: FAILED to record the decision"
                 record_channel "$STATE" "$v" || log "handover: FAILED to record the greeter state"
                 ;;
