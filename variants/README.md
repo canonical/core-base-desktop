@@ -82,11 +82,12 @@ producing an amd64-assuming base:
   the declared platforms and exits with an error otherwise.
 
 The payload's arch-specific ELFs are NOT vendored: the
-`desktop-payload-debs` part stages the PAM/NSS modules from archive
-debs at build time (resolved natively per architecture, with recorded
-provenance and wrong-arch guards), and the `fuse-broker` part builds
-`xdg-fuse-broker` from the in-tree `fuse-broker/` source on the build
-architecture. Both parts stage into `desktop-payload/`, which
+`desktop-payload-debs` part stages the PAM/NSS modules and the
+RealtimeKit/colord system daemons with their runtime libraries from
+archive debs at build time (resolved natively per architecture, with
+recorded provenance and wrong-arch guards), and the `fuse-broker` part
+builds `xdg-fuse-broker` from the in-tree `fuse-broker/` source on the
+build architecture. Both parts stage into `desktop-payload/`, which
 `apply-variant-payload.sh` copies into the rootfs on desktop builds
 only (step a3); the 995 hook test verifies the ELFs are present on
 desktop builds and absent from regular ones.

@@ -15,3 +15,4 @@ chmod 640 etc/shadow etc/gshadow
 # Same for the chkpwd helpers, match group and setgid
 chown root:shadow usr/sbin/unix_chkpwd usr/sbin/pam_extrausers_chkpwd
 chmod 2755 usr/sbin/unix_chkpwd usr/sbin/pam_extrausers_chkpwd
+

@@ -123,3 +123,11 @@ for dir in "${dirs[@]}"; do
     mkdir -p "${ROOTDIR}/usr/share/factory/writable/system-data${parent}"
     cp -a "${ROOTDIR}${dir}" "${ROOTDIR}/usr/share/factory/writable/system-data${parent}"
 done
+
+# colord.service's ConfigurationDirectory=colord expects 0755; the
+# checkout's setgid bit on the desktop variant directory would otherwise
+# make systemd warn and override it at service start.
+if [ "${SNAP_BUILD_VARIANT:-}" = desktop ] && [ -d "${ROOTDIR}/etc/colord" ]; then
+    chmod 0755 "${ROOTDIR}/etc/colord" \
+        "${ROOTDIR}/usr/share/factory/writable/system-data/etc/colord"
+fi
