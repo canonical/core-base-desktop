@@ -83,7 +83,7 @@ producing an amd64-assuming base:
 
 The payload's arch-specific ELFs are NOT vendored: the
 `desktop-payload-debs` part stages the PAM/NSS modules and the
-RealtimeKit/colord system daemons with their runtime libraries from
+RealtimeKit system daemon with its runtime libraries from
 archive debs at build time (resolved natively per architecture, with
 recorded provenance and wrong-arch guards), and the `fuse-broker` part
 builds `xdg-fuse-broker` from the in-tree `fuse-broker/` source on the
@@ -118,12 +118,11 @@ device nodes survive the round trip. The result is
 
 * `desktop` — adds the custom core26-desktop base's writable-mount
   set: fstab bind mounts + core-writable.conf C-lines for
-  `/etc/colord`, `/etc/firefox`, `/var/lib/AccountsService`,
-  `/var/lib/gdm3`, `/usr/share/wayland-sessions`,
-  `/usr/share/polkit-1`, `/var/lib/colord` and `/var/lib/fprint`, plus
-  a tmpfs on `/var/cache/colord` (see `fstab.d/`, `writable.conf.d/`
-  and the mount-point directories in `static/`; factory templates are
-  copied from the rootfs itself by `hooks-build/100-factory-files.build`
-  when `SNAP_BUILD_VARIANT=desktop`).
+  `/etc/firefox`, `/var/lib/AccountsService`, `/var/lib/gdm3`,
+  `/usr/share/wayland-sessions`, `/usr/share/polkit-1` and
+  `/var/lib/fprint` (see `fstab.d/`, `writable.conf.d/` and the
+  mount-point directories in `static/`; factory templates are copied
+  from the rootfs itself by `hooks-build/100-factory-files.build` when
+  `SNAP_BUILD_VARIANT=desktop`).
 * `cloud-init` — adds cloud-init (no payload directory; see the
   `chisel-libs` part and hooks `005`/`011`).

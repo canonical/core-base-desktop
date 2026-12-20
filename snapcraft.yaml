@@ -472,14 +472,12 @@ parts:
       # gdm3 ships pam_gdm.so; fprintd's PAM module is libpam-fprintd;
       # gnome-keyring's is libpam-gnome-keyring; the systemd pair comes
       # from one source package and must move together (guard below).
-      # rtkit and colord are the desktop system daemons the stock core26
-      # base does not carry (no provider snaps exist for them yet), plus
-      # the runtime libraries they need that the chisel slices omit.
+      # rtkit is the desktop system daemon the stock core26 base does not
+      # carry (no provider snap exists for it yet), plus the runtime
+      # libraries it needs that the chisel slices omit.
       apt-get download gdm3 libpam-fprintd libpam-gnome-keyring \
           libpam-systemd libnss-systemd \
-          rtkit colord colord-data libcolord2 libcolorhug2 \
-          libgudev-1.0-0 libgusb2a libjson-glib-1.0-0 libusb-1.0-0 \
-          liblcms2-2
+          rtkit
 
       # the systemd pair comes from one source package: a mismatched
       # pair would mean a partially-synced archive, refuse it
@@ -559,12 +557,10 @@ parts:
           "usr/lib/$triplet/libnss_systemd.so.2" \
           "usr/lib/$triplet/libnss_systemd.so.2"
 
-      # RealtimeKit and colord system daemons: stage the daemon, its
+      # RealtimeKit system daemon: stage the daemon, its
       # systemd/D-Bus/polkit configuration and the runtime libraries the
-      # chisel slices do not carry. These run unconfined from the base
-      # like the other system daemons (polkitd, gdm); the session-side
-      # colord-session helper stays in the session snap, so its unit,
-      # D-Bus activation file and schema are deliberately not staged.
+      # chisel slices do not carry. It runs unconfined from the base
+      # like the other system daemons (polkitd, gdm).
       current_pkg=""
       unpack() {
           local deb_glob="$1" deb deb_arch
@@ -606,22 +602,6 @@ parts:
           echo "I: staged $dst from $current_pkg"
       }
 
-      stage_glob() {
-          local src rel matched=0
-          for src in $1; do
-              if [ ! -e "$src" ] && [ ! -L "$src" ]; then
-                  continue
-              fi
-              matched=1
-              rel="${src#extract/}"
-              stage "$rel"
-          done
-          if [ "$matched" = 0 ]; then
-              echo "E: no staged file matches $1" >&2
-              exit 1
-          fi
-      }
-
       unpack rtkit_*.deb
       stage usr/libexec/rtkit-daemon
       stage usr/sbin/rtkitctl
@@ -630,44 +610,6 @@ parts:
       stage usr/share/dbus-1/system.d/org.freedesktop.RealtimeKit1.conf
       stage usr/share/dbus-1/interfaces/org.freedesktop.RealtimeKit1.xml
       stage usr/share/polkit-1/actions/org.freedesktop.RealtimeKit1.policy
-
-      unpack colord_*.deb
-      stage usr/libexec/colord
-      stage usr/bin/colormgr
-      stage usr/lib/systemd/system/colord.service
-      stage usr/lib/tmpfiles.d/colord.conf
-      stage usr/lib/udev/rules.d/95-cd-devices.rules
-      stage usr/share/dbus-1/system-services/org.freedesktop.ColorManager.service
-      stage usr/share/dbus-1/system.d/org.freedesktop.ColorManager.conf
-      stage usr/share/dbus-1/interfaces/org.freedesktop.ColorManager.xml
-      stage usr/share/dbus-1/interfaces/org.freedesktop.ColorManager.Device.xml
-      stage usr/share/dbus-1/interfaces/org.freedesktop.ColorManager.Profile.xml
-      stage usr/share/dbus-1/interfaces/org.freedesktop.ColorManager.Sensor.xml
-      stage usr/share/polkit-1/actions/org.freedesktop.color.policy
-      stage "usr/lib/$triplet/colord-plugins"
-      stage "usr/lib/$triplet/colord-sensors"
-      # colord-sane needs the libsane closure; drop its plugin so colord
-      # does not try to spawn the helper we do not ship.
-      rm -f "$payload/usr/lib/$triplet/colord-plugins/libcolord_sensor_sane.so"
-
-      unpack colord-data_*.deb
-      stage usr/share/color/icc/colord
-      stage usr/share/colord
-
-      unpack libcolord2_*.deb
-      stage_glob "extract/usr/lib/$triplet/libcolord*.so.2*"
-      unpack libcolorhug2_*.deb
-      stage_glob "extract/usr/lib/$triplet/libcolorhug.so.2*"
-      unpack libgudev-1.0-0_*.deb
-      stage_glob "extract/usr/lib/$triplet/libgudev-1.0.so.0*"
-      unpack libgusb2a_*.deb
-      stage_glob "extract/usr/lib/$triplet/libgusb.so.2*"
-      unpack libjson-glib-1.0-0_*.deb
-      stage_glob "extract/usr/lib/$triplet/libjson-glib-1.0.so.0*"
-      unpack libusb-1.0-0_*.deb
-      stage_glob "extract/usr/lib/$triplet/libusb-1.0.so.0*"
-      unpack liblcms2-2_*.deb
-      stage_glob "extract/usr/lib/$triplet/liblcms2.so.2*"
       cat "$provenance"
     override-prime: |
       # No files from this step in prime; the payload is copied into the

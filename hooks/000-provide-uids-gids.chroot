@@ -131,7 +131,6 @@ EOF
 if [ "${SNAP_BUILD_VARIANT:-}" = desktop ]; then
     cat >> /etc/passwd <<'EOF'
 gdm:x:200:200:Gnome Display Manager:/var/lib/gdm3:/bin/false
-colord:x:202:202:colord colour management daemon:/var/lib/colord:/usr/sbin/nologin
 geoclue:x:203:203::/var/lib/geoclue:/bin/false
 pipewire:x:204:204:Pipewire,,,:/proc:/usr/sbin/nologin
 rtkit:x:205:205:RealtimeKit,,,:/proc:/usr/sbin/nologin
@@ -178,7 +177,6 @@ EOF
 if [ "${SNAP_BUILD_VARIANT:-}" = desktop ]; then
     cat >> /etc/shadow <<'EOF'
 gdm:*:18459:0:99999:7:::
-colord:*:18495:0:99999:7:::
 geoclue:*:18459:0:99999:7:::
 pipewire:*:18495:0:99999:7:::
 rtkit:*:19390:0:99999:7:::
@@ -256,7 +254,6 @@ EOF
 if [ "${SNAP_BUILD_VARIANT:-}" = desktop ]; then
     cat >> /etc/group <<'EOF'
 gdm:x:200:
-colord:x:202:
 geoclue:x:203:
 pipewire:x:204:
 rtkit:x:205:
@@ -334,7 +331,6 @@ EOF
 if [ "${SNAP_BUILD_VARIANT:-}" = desktop ]; then
     cat >> /etc/gshadow <<'EOF'
 gdm:!::
-colord:!::
 geoclue:!::
 pipewire:!::
 rtkit:!::
