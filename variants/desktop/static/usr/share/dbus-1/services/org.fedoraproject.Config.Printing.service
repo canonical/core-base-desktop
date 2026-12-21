@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.fedoraproject.Config.Printing
+Exec=/snap/bin/ubuntu-desktop-session.system-config-printer
+AssumedAppArmorLabel=snap.ubuntu-desktop-session.system-config-printer
