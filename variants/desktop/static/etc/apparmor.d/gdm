@@ -120,6 +120,7 @@ profile gdm {
   /dev/tty0 rw,
   /dev/tty[0-9]* rw,
   /usr/bin/plymouth ix,
+  unix (connect, send, receive) type=stream peer=(addr="@/org/freedesktop/plymouthd"),
   /sys/devices/virtual/tty/tty0/active r,
   /run/systemd/seats/ r,
   /run/systemd/seats/** r,
